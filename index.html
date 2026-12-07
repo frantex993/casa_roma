@@ -1,0 +1,1765 @@
+<!DOCTYPE html>
+<html lang="it" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Casa Roma</title>
+
+  <!-- Configurazione PWA -->
+  <link rel="manifest" href="./manifest.json" />
+  <meta name="theme-color" content="#0b1120" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Casa Roma" />
+  <link rel="apple-touch-icon" href="./icon-192.png" />
+
+  <style>
+    :root {
+      --bg-base: #070b14;
+      --bg-orb-1: rgba(56, 189, 248, 0.28);
+      --bg-orb-2: rgba(168, 85, 247, 0.24);
+      --bg-orb-3: rgba(16, 185, 129, 0.20);
+      --glass-bg: rgba(255, 255, 255, 0.075);
+      --glass-bg-strong: rgba(20, 28, 48, 0.72);
+      --glass-hover: rgba(255, 255, 255, 0.13);
+      --glass-border: rgba(255, 255, 255, 0.16);
+      --glass-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.25);
+      --text-primary: #f8fafc;
+      --text-secondary: #94a3b8;
+      --accent: #38bdf8;
+      --accent-soft: rgba(56, 189, 248, 0.18);
+      --green: #34d399;
+      --green-soft: rgba(52, 211, 153, 0.16);
+      --red: #fb7185;
+      --red-soft: rgba(251, 113, 133, 0.16);
+      --amber: #fbbf24;
+      --amber-soft: rgba(251, 191, 36, 0.16);
+      --shadow: 0 12px 40px rgba(0, 0, 0, 0.35);
+      --radius-lg: 24px;
+      --radius-md: 16px;
+      --radius-sm: 12px;
+    }
+
+    [data-theme="light"] {
+      --bg-base: #e9eff8;
+      --bg-orb-1: rgba(56, 189, 248, 0.34);
+      --bg-orb-2: rgba(192, 132, 252, 0.28);
+      --bg-orb-3: rgba(52, 211, 153, 0.26);
+      --glass-bg: rgba(255, 255, 255, 0.58);
+      --glass-bg-strong: rgba(255, 255, 255, 0.82);
+      --glass-hover: rgba(255, 255, 255, 0.82);
+      --glass-border: rgba(255, 255, 255, 0.78);
+      --glass-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.95);
+      --text-primary: #0f172a;
+      --text-secondary: #475569;
+      --accent: #0284c7;
+      --accent-soft: rgba(2, 132, 199, 0.14);
+      --green: #059669;
+      --green-soft: rgba(5, 150, 105, 0.14);
+      --red: #e11d48;
+      --red-soft: rgba(225, 29, 72, 0.12);
+      --amber: #d97706;
+      --amber-soft: rgba(217, 119, 6, 0.14);
+      --shadow: 0 12px 36px rgba(15, 23, 42, 0.10);
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      margin: 0;
+      min-height: 100dvh;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
+      background: var(--bg-base);
+      color: var(--text-primary);
+      overflow-x: hidden;
+      padding-bottom: calc(92px + env(safe-area-inset-bottom));
+      transition: background 0.35s ease, color 0.35s ease;
+    }
+
+    /* Sfondo Liquid Glass animato */
+    .ambient-bg {
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      overflow: hidden;
+      pointer-events: none;
+    }
+    .orb {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(80px);
+      animation: floatOrb 18s ease-in-out infinite alternate;
+    }
+    .orb-1 { width: 420px; height: 420px; top: -120px; left: -100px; background: var(--bg-orb-1); }
+    .orb-2 { width: 380px; height: 380px; bottom: -100px; right: -90px; background: var(--bg-orb-2); animation-delay: -6s; }
+    .orb-3 { width: 300px; height: 300px; top: 40%; left: 55%; background: var(--bg-orb-3); animation-delay: -11s; }
+
+    @keyframes floatOrb {
+      0% { transform: translate(0, 0) scale(1); }
+      100% { transform: translate(35px, -30px) scale(1.12); }
+    }
+
+    /* Glass primitives */
+    .glass {
+      background: var(--glass-bg);
+      backdrop-filter: blur(24px) saturate(160%);
+      -webkit-backdrop-filter: blur(24px) saturate(160%);
+      border: 1px solid var(--glass-border);
+      box-shadow: var(--shadow), var(--glass-highlight);
+      border-radius: var(--radius-lg);
+    }
+
+    .container {
+      max-width: 860px;
+      margin: 0 auto;
+      padding: calc(14px + env(safe-area-inset-top)) 16px 24px;
+    }
+
+    /* Login & Loading */
+    .auth-wrapper {
+      min-height: 100dvh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .auth-card {
+      width: 100%;
+      max-width: 400px;
+      padding: 32px 26px;
+      text-align: center;
+    }
+    .brand-badge {
+      width: 60px;
+      height: 60px;
+      margin: 0 auto 14px;
+      border-radius: 18px;
+      display: grid;
+      place-items: center;
+      font-size: 28px;
+      background: linear-gradient(135deg, rgba(56,189,248,0.3), rgba(168,85,247,0.3));
+      border: 1px solid var(--glass-border);
+      box-shadow: var(--glass-highlight);
+    }
+    .auth-card h1 { margin: 0 0 6px; font-size: 1.65rem; letter-spacing: -0.02em; }
+    .auth-card p { margin: 0 0 22px; color: var(--text-secondary); font-size: 0.92rem; }
+
+    .field { text-align: left; margin-bottom: 14px; }
+    .field label {
+      display: block;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+      margin-bottom: 6px;
+      padding-left: 4px;
+    }
+    input, select {
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--glass-border);
+      background: rgba(127, 127, 127, 0.12);
+      color: var(--text-primary);
+      font-size: 0.96rem;
+      outline: none;
+      transition: border-color 0.2s, background 0.2s;
+    }
+    input:focus, select:focus {
+      border-color: var(--accent);
+      background: rgba(127, 127, 127, 0.18);
+    }
+    select option { background: #1e293b; color: #f8fafc; }
+    [data-theme="light"] select option { background: #ffffff; color: #0f172a; }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 11px 16px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--glass-border);
+      background: var(--glass-bg);
+      color: var(--text-primary);
+      font-weight: 600;
+      font-size: 0.9rem;
+      cursor: pointer;
+      transition: transform 0.15s, background 0.2s, opacity 0.2s;
+    }
+    .btn:active { transform: scale(0.97); }
+    .btn:hover { background: var(--glass-hover); }
+    .btn-primary {
+      background: linear-gradient(135deg, #0ea5e9, #6366f1);
+      border-color: rgba(255,255,255,0.28);
+      color: #ffffff;
+    }
+    .btn-primary:hover { filter: brightness(1.08); background: linear-gradient(135deg, #0ea5e9, #6366f1); }
+    .btn-green { background: var(--green-soft); color: var(--green); border-color: rgba(52, 211, 153, 0.3); }
+    .btn-red { background: var(--red-soft); color: var(--red); border-color: rgba(251, 113, 133, 0.3); }
+    .btn-sm { padding: 7px 11px; font-size: 0.8rem; border-radius: 10px; }
+    .btn-full { width: 100%; }
+
+    .alert {
+      padding: 11px 14px;
+      border-radius: var(--radius-sm);
+      font-size: 0.85rem;
+      margin-bottom: 14px;
+      text-align: left;
+      line-height: 1.4;
+    }
+    .alert-error { background: var(--red-soft); color: var(--red); border: 1px solid rgba(251,113,133,0.3); }
+    .alert-warn { background: var(--amber-soft); color: var(--amber); border: 1px solid rgba(251,191,36,0.3); }
+
+    /* Top Header */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 18px;
+      margin-bottom: 16px;
+    }
+    .topbar-left { display: flex; align-items: center; gap: 12px; min-width: 0; }
+    .avatar {
+      width: 40px;
+      height: 40px;
+      border-radius: 14px;
+      display: grid;
+      place-items: center;
+      font-weight: 700;
+      font-size: 1rem;
+      color: #fff;
+      flex-shrink: 0;
+    }
+    .brand-title { font-weight: 700; font-size: 1.05rem; letter-spacing: -0.01em; }
+    .sync-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.75rem;
+      color: var(--text-secondary);
+      margin-top: 2px;
+    }
+    .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--green); }
+    .dot.saving { background: var(--amber); }
+    .dot.error { background: var(--red); }
+
+    .topbar-actions { display: flex; align-items: center; gap: 8px; }
+    .icon-btn {
+      width: 38px;
+      height: 38px;
+      padding: 0;
+      border-radius: 12px;
+      font-size: 1.05rem;
+    }
+
+    /* Hero summary */
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .summary-card { padding: 16px; }
+    .summary-label { font-size: 0.76rem; color: var(--text-secondary); font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; }
+    .summary-value { font-size: 1.25rem; font-weight: 700; margin-top: 4px; letter-spacing: -0.02em; }
+    .summary-sub { font-size: 0.8rem; color: var(--text-secondary); margin-top: 3px; }
+
+    /* Cards & Sections */
+    .section-card { padding: 18px; margin-bottom: 16px; }
+    .section-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+    .section-head h2 { margin: 0; font-size: 1.08rem; letter-spacing: -0.01em; }
+
+    /* Week Navigation */
+    .week-nav {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .week-label { font-size: 0.84rem; font-weight: 600; color: var(--text-secondary); min-width: 120px; text-align: center; }
+
+    /* Task Cards */
+    .task-list { display: flex; flex-direction: column; gap: 10px; }
+    .task-item {
+      border-radius: var(--radius-md);
+      border: 1px solid var(--glass-border);
+      background: rgba(127, 127, 127, 0.07);
+      padding: 13px 14px;
+      transition: background 0.2s, border-color 0.2s;
+    }
+    .task-item.mine { border-color: var(--accent); background: var(--accent-soft); }
+    .task-item.done { opacity: 0.78; }
+    .task-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .task-info { display: flex; align-items: center; gap: 11px; min-width: 0; cursor: pointer; flex: 1; }
+    .task-emoji { font-size: 1.45rem; flex-shrink: 0; }
+    .task-name { font-weight: 700; font-size: 0.96rem; }
+    .task-assignee { font-size: 0.8rem; color: var(--text-secondary); margin-top: 2px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .tag {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.7rem;
+      font-weight: 700;
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+    .tag-green { background: var(--green-soft); color: var(--green); }
+
+    .checklist {
+      margin-top: 12px;
+      padding-top: 10px;
+      border-top: 1px solid var(--glass-border);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .check-row {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      font-size: 0.86rem;
+      cursor: pointer;
+    }
+    .check-row input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      accent-color: var(--accent);
+      margin: 0;
+      flex-shrink: 0;
+    }
+    .check-row.checked span { text-decoration: line-through; color: var(--text-secondary); }
+
+    /* Table */
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
+    th, td { padding: 9px 8px; text-align: left; border-bottom: 1px solid var(--glass-border); white-space: nowrap; }
+    th { color: var(--text-secondary); font-weight: 600; font-size: 0.75rem; }
+
+    /* Chips */
+    .chips { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 14px; }
+    .chip {
+      padding: 6px 11px;
+      border-radius: 999px;
+      border: 1px solid var(--glass-border);
+      background: rgba(127, 127, 127, 0.10);
+      color: var(--text-primary);
+      font-size: 0.8rem;
+      font-weight: 500;
+      cursor: pointer;
+    }
+    .chip:hover { background: var(--glass-hover); }
+
+    /* Shopping items */
+    .add-row { display: flex; gap: 8px; margin-bottom: 12px; }
+    .shop-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 11px 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--glass-border);
+      background: rgba(127, 127, 127, 0.06);
+      margin-bottom: 8px;
+    }
+    .shop-left { display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1; }
+    .shop-left input[type="checkbox"] { width: 19px; height: 19px; accent-color: var(--accent); flex-shrink: 0; }
+    .shop-name { font-weight: 600; font-size: 0.93rem; word-break: break-word; }
+    .shop-meta { font-size: 0.75rem; color: var(--text-secondary); }
+
+    .receipt-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px 14px;
+      margin-bottom: 12px;
+      border-radius: var(--radius-md);
+      background: var(--accent-soft);
+      border: 1px solid var(--accent);
+    }
+
+    /* Balances & Debts */
+    .balance-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .bal-card {
+      padding: 12px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--glass-border);
+      background: rgba(127, 127, 127, 0.06);
+    }
+    .bal-card.mine { border-color: var(--accent); }
+    .bal-name { font-size: 0.82rem; font-weight: 600; color: var(--text-secondary); }
+    .bal-amt { font-size: 1.12rem; font-weight: 700; margin-top: 4px; }
+    .pos { color: var(--green); }
+    .neg { color: var(--red); }
+
+    .debt-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 11px 13px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--glass-border);
+      background: rgba(127, 127, 127, 0.06);
+      margin-bottom: 8px;
+      flex-wrap: wrap;
+    }
+
+    .exp-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 11px 12px;
+      border-bottom: 1px solid var(--glass-border);
+    }
+    .exp-row:last-child { border-bottom: none; }
+    .exp-title { font-weight: 600; font-size: 0.92rem; }
+    .exp-sub { font-size: 0.77rem; color: var(--text-secondary); margin-top: 2px; }
+
+    /* Bottom Glass Dock */
+    .bottom-dock {
+      position: fixed;
+      left: 50%;
+      transform: translateX(-50%);
+      bottom: calc(14px + env(safe-area-inset-bottom));
+      width: min(460px, calc(100% - 24px));
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      padding: 7px;
+      border-radius: 22px;
+      z-index: 40;
+      background: var(--glass-bg-strong);
+      backdrop-filter: blur(28px) saturate(180%);
+      -webkit-backdrop-filter: blur(28px) saturate(180%);
+      border: 1px solid var(--glass-border);
+      box-shadow: var(--shadow), var(--glass-highlight);
+    }
+    .dock-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      padding: 9px 6px;
+      border: none;
+      border-radius: 16px;
+      background: transparent;
+      color: var(--text-secondary);
+      font-size: 0.74rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.2s, color 0.2s;
+    }
+    .dock-btn .ico { font-size: 1.2rem; }
+    .dock-btn.active {
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.62);
+      backdrop-filter: blur(8px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 100;
+    }
+    .modal {
+      width: 100%;
+      max-width: 440px;
+      padding: 22px;
+      background: var(--glass-bg-strong);
+      max-height: 90dvh;
+      overflow-y: auto;
+    }
+    .modal h3 { margin: 0 0 14px; font-size: 1.12rem; }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+
+    .split-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin-top: 6px;
+    }
+    .split-opt {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 10px;
+      border-radius: 10px;
+      border: 1px solid var(--glass-border);
+      background: rgba(127, 127, 127, 0.08);
+      font-size: 0.86rem;
+      cursor: pointer;
+    }
+    .split-opt input { width: 16px; height: 16px; margin: 0; accent-color: var(--accent); }
+
+    .hidden { display: none !important; }
+    .muted { color: var(--text-secondary); font-size: 0.85rem; }
+    .toast {
+      position: fixed;
+      top: calc(16px + env(safe-area-inset-top));
+      left: 50%;
+      transform: translateX(-50%);
+      padding: 10px 18px;
+      border-radius: 999px;
+      background: var(--glass-bg-strong);
+      border: 1px solid var(--glass-border);
+      backdrop-filter: blur(20px);
+      font-size: 0.86rem;
+      font-weight: 600;
+      z-index: 200;
+      box-shadow: var(--shadow);
+    }
+
+    @media (max-width: 520px) {
+      .summary-grid { grid-template-columns: 1fr; }
+      .topbar { padding: 12px 14px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="ambient-bg">
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+    <div class="orb orb-3"></div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <!-- Schermata caricamento -->
+  <div id="view-loading" class="auth-wrapper">
+    <div class="glass auth-card">
+      <div class="brand-badge">🏠</div>
+      <h1>Casa Roma</h1>
+      <p>Connessione sicura in corso...</p>
+    </div>
+  </div>
+
+  <!-- Schermata Login Email & Password -->
+  <div id="view-login" class="auth-wrapper hidden">
+    <div class="glass auth-card">
+      <div class="brand-badge">🏠</div>
+      <h1>Casa Roma</h1>
+      <p>Accedi con le credenziali della casa per sincronizzare turni, spesa e conti.</p>
+
+      <div id="config-warning" class="alert alert-warn hidden">
+        <strong>Configurazione mancante:</strong> apri <code>index.html</code> e controlla l'oggetto <code>firebaseConfig</code>.
+      </div>
+      <div id="login-error" class="alert alert-error hidden"></div>
+
+      <form id="login-form">
+        <div class="field">
+          <label for="login-email">Email coinquilino</label>
+          <input id="login-email" type="email" autocomplete="email" placeholder="es. francesco7@casa.it" required />
+        </div>
+        <div class="field">
+          <label for="login-password">Password</label>
+          <input id="login-password" type="password" autocomplete="current-password" placeholder="Inserisci password" required />
+        </div>
+        <button id="login-submit" type="submit" class="btn btn-primary btn-full">Accedi</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- App Principale -->
+  <div id="view-app" class="container hidden">
+    <header class="glass topbar">
+      <div class="topbar-left">
+        <div id="user-avatar" class="avatar">F</div>
+        <div>
+          <div class="brand-title">Casa Roma · <span id="user-name">Francesco</span></div>
+          <div class="sync-pill">
+            <span id="sync-dot" class="dot"></span>
+            <span id="sync-text">Sincronizzato</span>
+          </div>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <button id="btn-theme" class="btn icon-btn" title="Cambia tema">☀️</button>
+        <button id="btn-logout" class="btn btn-sm" title="Esci">Esci</button>
+      </div>
+    </header>
+
+    <div id="fs-error" class="alert alert-error hidden"></div>
+
+    <!-- Riepilogo Personale -->
+    <div class="summary-grid">
+      <div class="glass summary-card">
+        <div class="summary-label">Il tuo turno questa settimana</div>
+        <div id="hero-turn" class="summary-value">—</div>
+        <div id="hero-turn-sub" class="summary-sub">—</div>
+      </div>
+      <div class="glass summary-card">
+        <div class="summary-label">Il tuo saldo Splitwise</div>
+        <div id="hero-balance" class="summary-value">€0,00</div>
+        <div id="hero-balance-sub" class="summary-sub">Tutto in pari</div>
+      </div>
+    </div>
+
+    <!-- TAB 1: TURNI DI PULIZIA -->
+    <section id="tab-cleaning">
+      <div class="glass section-card">
+        <div class="section-head">
+          <h2>Turni di Pulizia</h2>
+          <div class="week-nav">
+            <button id="week-prev" class="btn btn-sm">◀</button>
+            <span id="week-label" class="week-label">Questa settimana</span>
+            <button id="week-next" class="btn btn-sm">▶</button>
+          </div>
+        </div>
+        <div id="tasks-container" class="task-list"></div>
+        <div style="margin-top: 14px; display: flex; justify-content: flex-end;">
+          <button id="btn-open-swap" class="btn btn-sm">⇄ Scambia due turni</button>
+        </div>
+      </div>
+
+      <div class="glass section-card">
+        <div class="section-head">
+          <h2>Rotazione prossime 4 settimane</h2>
+        </div>
+        <div class="table-wrap">
+          <table id="matrix-table"></table>
+        </div>
+      </div>
+
+      <div class="glass section-card">
+        <div class="section-head">
+          <h2>Equità turni completati</h2>
+        </div>
+        <div id="fairness-grid" class="balance-grid" style="margin-bottom:0;"></div>
+      </div>
+    </section>
+
+    <!-- TAB 2: LISTA SPESA -->
+    <section id="tab-shopping" class="hidden">
+      <div class="glass section-card">
+        <div class="section-head">
+          <h2>Articoli per la casa</h2>
+          <span id="shop-count" class="muted">0 da comprare</span>
+        </div>
+
+        <form id="shop-add-form" class="add-row">
+          <input id="shop-input" type="text" placeholder="Es. Carta igienica, detersivo piatti..." required />
+          <button type="submit" class="btn btn-primary">Aggiungi</button>
+        </form>
+
+        <div class="chips" id="quick-chips"></div>
+
+        <div id="receipt-bar" class="receipt-bar hidden">
+          <div>
+            <strong id="selected-count">0 selezionati</strong>
+            <div class="shop-meta">Registra un unico scontrino diviso su Splitwise</div>
+          </div>
+          <button id="btn-open-receipt" class="btn btn-primary btn-sm">Registra Scontrino</button>
+        </div>
+
+        <div id="shopping-list"></div>
+      </div>
+    </section>
+
+    <!-- TAB 3: SPESE & SALDI -->
+    <section id="tab-expenses" class="hidden">
+      <div class="glass section-card">
+        <div class="section-head">
+          <h2>Saldi Coinquilini</h2>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button id="btn-copy-wa" class="btn btn-sm">📋 Riepilogo WhatsApp</button>
+            <button id="btn-open-expense" class="btn btn-primary btn-sm">+ Nuova Spesa</button>
+          </div>
+        </div>
+        <div id="balances-grid" class="balance-grid"></div>
+
+        <h3 style="margin: 16px 0 10px; font-size: 0.94rem;">Rimborsi semplificati</h3>
+        <div id="debts-list"></div>
+      </div>
+
+      <div class="glass section-card">
+        <div class="section-head">
+          <h2>Storico Spese e Saldi</h2>
+          <div style="display:flex; gap:8px;">
+            <select id="filter-person" style="width:auto; padding:7px 10px; font-size:0.8rem;">
+              <option value="all">Tutti</option>
+            </select>
+            <select id="filter-type" style="width:auto; padding:7px 10px; font-size:0.8rem;">
+              <option value="all">Tutto</option>
+              <option value="expense">Solo spese</option>
+              <option value="settlement">Solo saldi</option>
+            </select>
+          </div>
+        </div>
+        <div id="expenses-history"></div>
+
+        <div style="margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--glass-border); display:flex; gap:8px; flex-wrap:wrap; justify-content:flex-end;">
+          <button id="btn-export-json" class="btn btn-sm">⬇ Backup JSON</button>
+          <label class="btn btn-sm" style="margin:0;">
+            ⬆ Ripristina JSON
+            <input id="input-import-json" type="file" accept="application/json" class="hidden" />
+          </label>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Barra di navigazione inferiore -->
+  <nav id="bottom-dock" class="bottom-dock hidden">
+    <button class="dock-btn active" data-tab="cleaning">
+      <span class="ico">🧹</span>
+      <span>Pulizie</span>
+    </button>
+    <button class="dock-btn" data-tab="shopping">
+      <span class="ico">🛒</span>
+      <span>Spesa</span>
+    </button>
+    <button class="dock-btn" data-tab="expenses">
+      <span class="ico">💶</span>
+      <span>Conti</span>
+    </button>
+  </nav>
+
+  <!-- Modal: Nuova Spesa / Scontrino -->
+  <div id="modal-expense" class="modal-backdrop hidden">
+    <div class="glass modal">
+      <h3 id="modal-expense-title">Nuova Spesa</h3>
+      <form id="expense-form">
+        <div class="field">
+          <label for="exp-title">Descrizione</label>
+          <input id="exp-title" type="text" placeholder="Es. Spesa detersivi Eurospin" required />
+        </div>
+        <div class="field">
+          <label for="exp-amount">Importo totale (€)</label>
+          <input id="exp-amount" type="number" step="0.01" min="0.01" placeholder="12.50" required />
+        </div>
+        <div class="field">
+          <label for="exp-payer">Pagato da</label>
+          <select id="exp-payer"></select>
+        </div>
+        <div class="field">
+          <label>Diviso in parti uguali tra</label>
+          <div id="exp-split-grid" class="split-grid"></div>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-sm" data-close-modal="modal-expense">Annulla</button>
+          <button type="submit" class="btn btn-primary btn-sm">Salva spesa</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Scambia Turno -->
+  <div id="modal-swap" class="modal-backdrop hidden">
+    <div class="glass modal">
+      <h3>Scambia turno questa settimana</h3>
+      <p class="muted" style="margin-top:0;">Scegli i due turni da scambiare per la settimana selezionata.</p>
+      <form id="swap-form">
+        <div class="field">
+          <label for="swap-a">Primo turno</label>
+          <select id="swap-a"></select>
+        </div>
+        <div class="field">
+          <label for="swap-b">Secondo turno</label>
+          <select id="swap-b"></select>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-sm" data-close-modal="modal-swap">Annulla</button>
+          <button type="submit" class="btn btn-primary btn-sm">Conferma scambio</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+    import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+    import { getFirestore, doc, onSnapshot, setDoc, getDoc } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+
+    // Configurazione Firebase Casa Roma
+    const firebaseConfig = {
+      apiKey: "AIzaSyARHDXWOmQSnC1TVnJni23O-6cdcaokYlM",
+      authDomain: "casa-roma-71d92.firebaseapp.com",
+      projectId: "casa-roma-71d92",
+      storageBucket: "casa-roma-71d92.firebasestorage.app",
+      messagingSenderId: "656500598774",
+      appId: "1:656500598774:web:afbe77af67a17e9f3509d7",
+      measurementId: "G-Q0HECY7GW4"
+    };
+
+    // Associazione Email -> Coinquilino (stesse email create in Firebase Auth e Firestore Regole)
+    const EMAIL_TO_ROOMMATE = {
+      "francesco7@casa.it": "francesco",
+      "serena7@casa.it": "serena",
+      "matteo7@casa.it": "matteo",
+      "laura7@casa.it": "laura",
+      "nicolas7@casa.it": "nicolas"
+    };
+
+    const ROOMMATES = [
+      { id: "francesco", name: "Francesco", color: "linear-gradient(135deg,#0ea5e9,#2563eb)" },
+      { id: "serena",    name: "Serena",    color: "linear-gradient(135deg,#ec4899,#a855f7)" },
+      { id: "matteo",    name: "Matteo",    color: "linear-gradient(135deg,#10b981,#0d9488)" },
+      { id: "laura",     name: "Laura",     color: "linear-gradient(135deg,#f59e0b,#ea580c)" },
+      { id: "nicolas",   name: "Nicolas",   color: "linear-gradient(135deg,#6366f1,#8b5cf6)" }
+    ];
+
+    const TASKS = [
+      {
+        id: "cucina",
+        name: "Cucina",
+        emoji: "🍳",
+        checklist: [
+          "Pulire piano cottura, fornelli e cappa",
+          "Igienizzare lavello, piano di lavoro e tavolo",
+          "Passare microonde e sportelli esterni",
+          "Spazzare e lavare il pavimento"
+        ]
+      },
+      {
+        id: "bagno_grande",
+        name: "Bagno Grande",
+        emoji: "🛁",
+        checklist: [
+          "Igienizzare WC, bidet e lavandino",
+          "Pulire doccia/vasca e specchio",
+          "Svuotare cestino e cambiare tappetino se serve",
+          "Lavare il pavimento"
+        ]
+      },
+      {
+        id: "bagno_piccolo",
+        name: "Bagno Piccolo",
+        emoji: "🚿",
+        checklist: [
+          "Igienizzare sanitari e lavandino",
+          "Pulire specchio e ripiani",
+          "Controllare sapone e carta igienica",
+          "Lavare il pavimento"
+        ]
+      },
+      {
+        id: "corridoio",
+        name: "Corridoio",
+        emoji: "🧹",
+        checklist: [
+          "Rimuovere polvere da mobili e battiscopa",
+          "Passare aspirapolvere o scopa su tutto il corridoio",
+          "Lavare il pavimento"
+        ]
+      },
+      {
+        id: "immondizia",
+        name: "Immondizia",
+        emoji: "♻️",
+        checklist: [
+          "Portare fuori indifferenziata e organico",
+          "Svuotare plastica/metalli, carta e vetro",
+          "Rimettere i sacchetti puliti nei bidoni",
+          "Controllare se mancano sacchetti per la spesa"
+        ]
+      }
+    ];
+
+    const QUICK_ITEMS = [
+      "Carta igienica", "Detersivo piatti", "Sacchi immondizia",
+      "Sgrassatore", "Candeggina", "Spugne", "Sapone mani",
+      "Scottex", "Detersivo pavimenti", "Pastiglie lavastoviglie"
+    ];
+
+    const REF_MONDAY_UTC = Date.UTC(2026, 11, 7); // Lunedì 7 dicembre 2026
+
+    // Stato UI locale
+    let currentUser = null;
+    let currentRoommate = null;
+    let activeTab = "cleaning";
+    let weekOffset = 0;
+    let expandedTaskId = null;
+    let selectedShopIds = new Set();
+    let pendingReceiptItemIds = [];
+    let unsubscribeSnapshot = null;
+
+    // Stato condiviso Firestore
+    let state = createDefaultState();
+
+    function createDefaultState() {
+      return {
+        completedTasks: {},
+        taskChecklists: {},
+        swaps: {},
+        shopping: [],
+        expenses: [],
+        updatedAt: Date.now(),
+        updatedBy: "system"
+      };
+    }
+
+    // Registrazione Service Worker PWA
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("./sw.js").catch(() => {});
+    }
+
+    // Tema Chiaro / Scuro
+    const savedTheme = localStorage.getItem("casa_roma_theme") || "dark";
+    applyTheme(savedTheme);
+
+    function applyTheme(theme) {
+      document.documentElement.setAttribute("data-theme", theme);
+      localStorage.setItem("casa_roma_theme", theme);
+      const btn = document.getElementById("btn-theme");
+      if (btn) btn.textContent = theme === "dark" ? "☀️" : "🌙";
+      const meta = document.querySelector('meta[name="theme-color"]');
+      if (meta) meta.setAttribute("content", theme === "dark" ? "#0b1120" : "#e9eff8");
+    }
+
+    // Utility
+    const $ = (id) => document.getElementById(id);
+    const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+    const getRoommate = (id) => ROOMMATES.find((r) => r.id === id) || ROOMMATES[0];
+    const fmtEuro = (cents) => {
+      const sign = cents < 0 ? "-" : "";
+      const abs = (Math.abs(cents) / 100).toFixed(2).replace(".", ",");
+      return `${sign}€${abs}`;
+    };
+
+    function showToast(msg) {
+      const el = $("toast");
+      el.textContent = msg;
+      el.classList.remove("hidden");
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => el.classList.add("hidden"), 2500);
+    }
+
+    function setSyncStatus(mode, text) {
+      const dot = $("sync-dot");
+      dot.className = "dot" + (mode === "saving" ? " saving" : mode === "error" ? " error" : "");
+      $("sync-text").textContent = text;
+    }
+
+    function getMondayForOffset(offsetWeeks) {
+      const now = new Date();
+      const day = (now.getDay() + 6) % 7; // Lun=0 ... Dom=6
+      const mon = new Date(now.getFullYear(), now.getMonth(), now.getDate() - day + offsetWeeks * 7);
+      return mon;
+    }
+
+    function formatWeekKey(date) {
+      const y = date.getFullYear();
+      const m = String(date.getMonth() + 1).padStart(2, "0");
+      const d = String(date.getDate()).padStart(2, "0");
+      return `${y}-${m}-${d}`;
+    }
+
+    function formatWeekRange(mon) {
+      const sun = new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + 6);
+      const opts = { day: "numeric", month: "short" };
+      return `${mon.toLocaleDateString("it-IT", opts)} – ${sun.toLocaleDateString("it-IT", opts)}`;
+    }
+
+    function getWeekIndex(mon) {
+      const utc = Date.UTC(mon.getFullYear(), mon.getMonth(), mon.getDate());
+      return Math.round((utc - REF_MONDAY_UTC) / (7 * 86400000));
+    }
+
+    function getAssignmentsForWeek(mon) {
+      const key = formatWeekKey(mon);
+      const wIdx = getWeekIndex(mon);
+      const custom = (state.swaps && state.swaps[key]) || {};
+      const map = {};
+      TASKS.forEach((task, tIdx) => {
+        if (custom[task.id]) {
+          map[task.id] = custom[task.id];
+        } else {
+          const rIdx = ((tIdx + wIdx) % ROOMMATES.length + ROOMMATES.length) % ROOMMATES.length;
+          map[task.id] = ROOMMATES[rIdx].id;
+        }
+      });
+      return map;
+    }
+
+    // Calcolo saldi Splitwise (esatto al centesimo)
+    function computeBalances() {
+      const net = {};
+      ROOMMATES.forEach((r) => { net[r.id] = 0; });
+
+      (state.expenses || []).forEach((exp) => {
+        const cents = Number(exp.amountCents) || 0;
+        const participants = Array.isArray(exp.splitAmong) && exp.splitAmong.length > 0
+          ? exp.splitAmong
+          : ROOMMATES.map((r) => r.id);
+        if (net[exp.paidBy] === undefined || cents <= 0) return;
+
+        net[exp.paidBy] += cents;
+        const base = Math.floor(cents / participants.length);
+        const rem = cents % participants.length;
+        participants.forEach((pid, idx) => {
+          if (net[pid] !== undefined) {
+            net[pid] -= base + (idx < rem ? 1 : 0);
+          }
+        });
+      });
+
+      return net;
+    }
+
+    function simplifyDebts(net) {
+      const debtors = [];
+      const creditors = [];
+      Object.entries(net).forEach(([id, val]) => {
+        if (val < -1) debtors.push({ id, amt: -val });
+        else if (val > 1) creditors.push({ id, amt: val });
+      });
+      debtors.sort((a, b) => b.amt - a.amt);
+      creditors.sort((a, b) => b.amt - a.amt);
+
+      const transfers = [];
+      let i = 0, j = 0;
+      while (i < debtors.length && j < creditors.length) {
+        const pay = Math.min(debtors[i].amt, creditors[j].amt);
+        if (pay > 0) {
+          transfers.push({ from: debtors[i].id, to: creditors[j].id, amountCents: pay });
+        }
+        debtors[i].amt -= pay;
+        creditors[j].amt -= pay;
+        if (debtors[i].amt === 0) i++;
+        if (creditors[j].amt === 0) j++;
+      }
+      return transfers;
+    }
+
+    // Inizializzazione Firebase
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+    const stateRef = doc(db, "casa_roma", "stato");
+
+    onAuthStateChanged(auth, async (user) => {
+      if (unsubscribeSnapshot) {
+        unsubscribeSnapshot();
+        unsubscribeSnapshot = null;
+      }
+      if (!user) {
+        currentUser = null;
+        currentRoommate = null;
+        showView("login");
+        return;
+      }
+
+      const email = (user.email || "").toLowerCase().trim();
+      const rId = EMAIL_TO_ROOMMATE[email];
+      if (!rId) {
+        await signOut(auth);
+        showView("login");
+        showLoginError(`L'account ${email} non è autorizzato per Casa Roma.`);
+        return;
+      }
+
+      currentUser = user;
+      currentRoommate = getRoommate(rId);
+      initUserHeader();
+      showView("app");
+      subscribeToState();
+    });
+
+    function showView(name) {
+      $("view-loading").classList.toggle("hidden", name !== "loading");
+      $("view-login").classList.toggle("hidden", name !== "login");
+      $("view-app").classList.toggle("hidden", name !== "app");
+      $("bottom-dock").classList.toggle("hidden", name !== "app");
+    }
+
+    function showLoginError(msg) {
+      const el = $("login-error");
+      el.textContent = msg;
+      el.classList.remove("hidden");
+    }
+
+    function initUserHeader() {
+      $("user-name").textContent = currentRoommate.name;
+      const av = $("user-avatar");
+      av.textContent = currentRoommate.name[0];
+      av.style.background = currentRoommate.color;
+    }
+
+    async function subscribeToState() {
+      setSyncStatus("saving", "Caricamento dati...");
+      $("fs-error").classList.add("hidden");
+
+      try {
+        const snap = await getDoc(stateRef);
+        if (!snap.exists()) {
+          await setDoc(stateRef, createDefaultState());
+        }
+      } catch (err) {
+        handleFirestoreError(err);
+      }
+
+      unsubscribeSnapshot = onSnapshot(
+        stateRef,
+        (docSnap) => {
+          if (docSnap.exists()) {
+            const data = docSnap.data();
+            state = {
+              completedTasks: data.completedTasks || {},
+              taskChecklists: data.taskChecklists || {},
+              swaps: data.swaps || {},
+              shopping: Array.isArray(data.shopping) ? data.shopping : [],
+              expenses: Array.isArray(data.expenses) ? data.expenses : [],
+              updatedAt: data.updatedAt || Date.now(),
+              updatedBy: data.updatedBy || "system"
+            };
+          }
+          $("fs-error").classList.add("hidden");
+          setSyncStatus("ok", "Sincronizzato");
+          renderAll();
+        },
+        (err) => handleFirestoreError(err)
+      );
+    }
+
+    function handleFirestoreError(err) {
+      console.error(err);
+      setSyncStatus("error", "Errore sincronizzazione");
+      const box = $("fs-error");
+      if (err && err.code === "permission-denied") {
+        box.textContent = "Permesso negato su Firestore: verifica di aver pubblicato le regole con la tua email esatta in Firestore -> Regole.";
+      } else {
+        box.textContent = "Impossibile sincronizzare con Firestore. Controlla la connessione internet.";
+      }
+      box.classList.remove("hidden");
+    }
+
+    async function persistState(mutator, toastMsg) {
+      mutator(state);
+      state.updatedAt = Date.now();
+      state.updatedBy = currentRoommate ? currentRoommate.id : "unknown";
+      renderAll();
+
+      setSyncStatus("saving", "Salvataggio...");
+      try {
+        await setDoc(stateRef, state);
+        setSyncStatus("ok", "Sincronizzato");
+        if (toastMsg) showToast(toastMsg);
+      } catch (err) {
+        handleFirestoreError(err);
+      }
+    }
+
+    // Login Form
+    $("login-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      $("login-error").classList.add("hidden");
+      const email = $("login-email").value.trim().toLowerCase();
+      const password = $("login-password").value;
+      const btn = $("login-submit");
+      btn.disabled = true;
+      btn.textContent = "Accesso in corso...";
+
+      try {
+        await signInWithEmailAndPassword(auth, email, password);
+        $("login-password").value = "";
+      } catch (err) {
+        const code = err?.code || "";
+        if (code === "auth/invalid-credential" || code === "auth/wrong-password" || code === "auth/user-not-found") {
+          showLoginError("Email o password non corretti. Verifica le credenziali create su Firebase Authentication.");
+        } else if (code === "auth/too-many-requests") {
+          showLoginError("Troppi tentativi falliti. Attendi qualche minuto e riprova.");
+        } else if (code === "auth/network-request-failed") {
+          showLoginError("Errore di rete. Controlla la connessione.");
+        } else {
+          showLoginError(`Errore accesso: ${code || err.message}`);
+        }
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Accedi";
+      }
+    });
+
+    $("btn-logout").addEventListener("click", async () => {
+      await signOut(auth);
+    });
+
+    $("btn-theme").addEventListener("click", () => {
+      const curr = document.documentElement.getAttribute("data-theme");
+      applyTheme(curr === "dark" ? "light" : "dark");
+    });
+
+    // Navigazione Tab
+    document.querySelectorAll(".dock-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        activeTab = btn.dataset.tab;
+        document.querySelectorAll(".dock-btn").forEach((b) => b.classList.toggle("active", b.dataset.tab === activeTab));
+        $("tab-cleaning").classList.toggle("hidden", activeTab !== "cleaning");
+        $("tab-shopping").classList.toggle("hidden", activeTab !== "shopping");
+        $("tab-expenses").classList.toggle("hidden", activeTab !== "expenses");
+      });
+    });
+
+    // Chiusura Modali
+    document.querySelectorAll("[data-close-modal]").forEach((btn) => {
+      btn.addEventListener("click", () => $(btn.dataset.closeModal).classList.add("hidden"));
+    });
+
+    // =========================================================================
+    // RENDERING
+    // =========================================================================
+    function renderAll() {
+      if (!currentRoommate) return;
+      renderHero();
+      renderCleaning();
+      renderMatrix();
+      renderFairness();
+      renderShopping();
+      renderExpenses();
+    }
+
+    function renderHero() {
+      const thisMon = getMondayForOffset(0);
+      const thisKey = formatWeekKey(thisMon);
+      const map = getAssignmentsForWeek(thisMon);
+      const myTask = TASKS.find((t) => map[t.id] === currentRoommate.id);
+      if (myTask) {
+        const isDone = Boolean(state.completedTasks[`${thisKey}_${myTask.id}`]);
+        $("hero-turn").textContent = `${myTask.emoji} ${myTask.name}`;
+        $("hero-turn-sub").textContent = isDone ? "Completato questa settimana" : `Settimana ${formatWeekRange(thisMon)}`;
+      }
+
+      const net = computeBalances();
+      const myNet = net[currentRoommate.id] || 0;
+      const balEl = $("hero-balance");
+      balEl.textContent = fmtEuro(myNet);
+      balEl.className = "summary-value" + (myNet > 0 ? " pos" : myNet < 0 ? " neg" : "");
+      $("hero-balance-sub").textContent =
+        myNet > 0 ? "Devi ricevere dai coinquilini"
+        : myNet < 0 ? "Hai un saldo da restituire"
+        : "Tutti i conti in pari";
+    }
+
+    function renderCleaning() {
+      const mon = getMondayForOffset(weekOffset);
+      const wKey = formatWeekKey(mon);
+      const map = getAssignmentsForWeek(mon);
+
+      $("week-label").textContent = weekOffset === 0
+        ? `Questa sett. (${formatWeekRange(mon)})`
+        : formatWeekRange(mon);
+
+      const html = TASKS.map((task) => {
+        const rId = map[task.id];
+        const person = getRoommate(rId);
+        const isMine = rId === currentRoommate.id;
+        const doneKey = `${wKey}_${task.id}`;
+        const doneObj = state.completedTasks[doneKey];
+        const isDone = Boolean(doneObj);
+        const isExpanded = expandedTaskId === task.id;
+
+        const checklistHtml = isExpanded ? `
+          <div class="checklist">
+            ${task.checklist.map((item, idx) => {
+              const cKey = `${wKey}_${task.id}_${idx}`;
+              const checked = Boolean(state.taskChecklists[cKey]);
+              return `
+                <label class="check-row ${checked ? "checked" : ""}">
+                  <input type="checkbox" data-check-key="${cKey}" ${checked ? "checked" : ""} />
+                  <span>${esc(item)}</span>
+                </label>
+              `;
+            }).join("")}
+          </div>
+        ` : "";
+
+        return `
+          <div class="task-item ${isMine ? "mine" : ""} ${isDone ? "done" : ""}">
+            <div class="task-row">
+              <div class="task-info" data-toggle-task="${task.id}">
+                <span class="task-emoji">${task.emoji}</span>
+                <div>
+                  <div class="task-name">${esc(task.name)}</div>
+                  <div class="task-assignee">
+                    <span>Tocca a <strong>${esc(person.name)}</strong></span>
+                    ${isMine ? '<span class="tag">Tuo turno</span>' : ""}
+                    ${isDone ? '<span class="tag tag-green">Fatto</span>' : ""}
+                  </div>
+                </div>
+              </div>
+              <button class="btn btn-sm ${isDone ? "btn-green" : ""}" data-done-key="${doneKey}">
+                ${isDone ? "✓ Fatto" : "Segna fatto"}
+              </button>
+            </div>
+            ${checklistHtml}
+          </div>
+        `;
+      }).join("");
+
+      const container = $("tasks-container");
+      container.innerHTML = html;
+
+      container.querySelectorAll("[data-toggle-task]").forEach((el) => {
+        el.addEventListener("click", () => {
+          const id = el.dataset.toggleTask;
+          expandedTaskId = expandedTaskId === id ? null : id;
+          renderCleaning();
+        });
+      });
+
+      container.querySelectorAll("[data-done-key]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const key = btn.dataset.doneKey;
+          const wasDone = Boolean(state.completedTasks[key]);
+          persistState((s) => {
+            if (s.completedTasks[key]) {
+              delete s.completedTasks[key];
+            } else {
+              s.completedTasks[key] = { by: currentRoommate.id, at: Date.now() };
+            }
+          }, wasDone ? "Turno riaperto" : "Turno segnato come fatto");
+        });
+      });
+
+      container.querySelectorAll("[data-check-key]").forEach((cb) => {
+        cb.addEventListener("change", () => {
+          const cKey = cb.dataset.checkKey;
+          persistState((s) => {
+            if (cb.checked) s.taskChecklists[cKey] = true;
+            else delete s.taskChecklists[cKey];
+          });
+        });
+      });
+    }
+
+    function renderMatrix() {
+      const weeks = [0, 1, 2, 3].map((o) => {
+        const m = getMondayForOffset(o);
+        return { label: o === 0 ? "Questa sett." : formatWeekRange(m), map: getAssignmentsForWeek(m) };
+      });
+
+      let html = `<thead><tr><th>Zona</th>${weeks.map((w) => `<th>${esc(w.label)}</th>`).join("")}</tr></thead><tbody>`;
+      TASKS.forEach((task) => {
+        html += `<tr><td><strong>${task.emoji} ${esc(task.name)}</strong></td>`;
+        weeks.forEach((w) => {
+          const p = getRoommate(w.map[task.id]);
+          const isMe = p.id === currentRoommate.id;
+          html += `<td>${isMe ? `<span class="tag">${esc(p.name)}</span>` : esc(p.name)}</td>`;
+        });
+        html += `</tr>`;
+      });
+      html += `</tbody>`;
+      $("matrix-table").innerHTML = html;
+    }
+
+    function renderFairness() {
+      const counts = {};
+      ROOMMATES.forEach((r) => { counts[r.id] = 0; });
+      Object.values(state.completedTasks || {}).forEach((entry) => {
+        if (entry && counts[entry.by] !== undefined) counts[entry.by]++;
+      });
+
+      $("fairness-grid").innerHTML = ROOMMATES.map((r) => `
+        <div class="bal-card ${r.id === currentRoommate.id ? "mine" : ""}">
+          <div class="bal-name">${esc(r.name)}</div>
+          <div class="bal-amt">${counts[r.id]} <span class="muted">turni</span></div>
+        </div>
+      `).join("");
+    }
+
+    $("week-prev").addEventListener("click", () => { weekOffset--; renderCleaning(); });
+    $("week-next").addEventListener("click", () => { weekOffset++; renderCleaning(); });
+
+    // Swap Modal
+    $("btn-open-swap").addEventListener("click", () => {
+      const mon = getMondayForOffset(weekOffset);
+      const map = getAssignmentsForWeek(mon);
+      const opts = TASKS.map((t) => `<option value="${t.id}">${t.emoji} ${esc(t.name)} (${esc(getRoommate(map[t.id]).name)})</option>`).join("");
+      $("swap-a").innerHTML = opts;
+      $("swap-b").innerHTML = opts;
+      $("swap-b").selectedIndex = 1;
+      $("modal-swap").classList.remove("hidden");
+    });
+
+    $("swap-form").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const a = $("swap-a").value;
+      const b = $("swap-b").value;
+      if (a === b) {
+        showToast("Scegli due turni diversi");
+        return;
+      }
+      const mon = getMondayForOffset(weekOffset);
+      const key = formatWeekKey(mon);
+      const currentMap = getAssignmentsForWeek(mon);
+      const nextMap = { ...currentMap, [a]: currentMap[b], [b]: currentMap[a] };
+
+      persistState((s) => {
+        s.swaps[key] = nextMap;
+      }, "Turni scambiati");
+      $("modal-swap").classList.add("hidden");
+    });
+
+    // =========================================================================
+    // LISTA SPESA
+    // =========================================================================
+    $("quick-chips").innerHTML = QUICK_ITEMS.map((item) =>
+      `<button type="button" class="chip" data-quick-item="${esc(item)}">+ ${esc(item)}</button>`
+    ).join("");
+
+    $("quick-chips").querySelectorAll("[data-quick-item]").forEach((btn) => {
+      btn.addEventListener("click", () => addShoppingItem(btn.dataset.quickItem));
+    });
+
+    $("shop-add-form").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const val = $("shop-input").value.trim();
+      if (!val) return;
+      addShoppingItem(val);
+      $("shop-input").value = "";
+    });
+
+    function addShoppingItem(name) {
+      persistState((s) => {
+        s.shopping.unshift({
+          id: "sh_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+          name,
+          addedBy: currentRoommate.id,
+          createdAt: Date.now()
+        });
+      }, `Aggiunto: ${name}`);
+    }
+
+    function renderShopping() {
+      const list = state.shopping || [];
+      $("shop-count").textContent = `${list.length} da comprare`;
+
+      const validIds = new Set(list.map((i) => i.id));
+      [...selectedShopIds].forEach((id) => { if (!validIds.has(id)) selectedShopIds.delete(id); });
+
+      const bar = $("receipt-bar");
+      if (selectedShopIds.size > 0) {
+        bar.classList.remove("hidden");
+        $("selected-count").textContent = `${selectedShopIds.size} articoli selezionati`;
+      } else {
+        bar.classList.add("hidden");
+      }
+
+      if (list.length === 0) {
+        $("shopping-list").innerHTML = `<p class="muted" style="text-align:center; padding:18px 0;">Nessun articolo mancante. Casa fornita!</p>`;
+        return;
+      }
+
+      $("shopping-list").innerHTML = list.map((item) => {
+        const checked = selectedShopIds.has(item.id);
+        return `
+          <div class="shop-item">
+            <div class="shop-left">
+              <input type="checkbox" data-select-shop="${item.id}" ${checked ? "checked" : ""} />
+              <div>
+                <div class="shop-name">${esc(item.name)}</div>
+                <div class="shop-meta">Aggiunto da ${esc(getRoommate(item.addedBy).name)}</div>
+              </div>
+            </div>
+            <div style="display:flex; gap:6px;">
+              <button class="btn btn-green btn-sm" data-buy-one="${item.id}">Comprato</button>
+              <button class="btn btn-red btn-sm" data-del-shop="${item.id}">✕</button>
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      $("shopping-list").querySelectorAll("[data-select-shop]").forEach((cb) => {
+        cb.addEventListener("change", () => {
+          if (cb.checked) selectedShopIds.add(cb.dataset.selectShop);
+          else selectedShopIds.delete(cb.dataset.selectShop);
+          renderShopping();
+        });
+      });
+
+      $("shopping-list").querySelectorAll("[data-buy-one]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const item = list.find((i) => i.id === btn.dataset.buyOne);
+          if (!item) return;
+          openExpenseModal({
+            modalTitle: `Segna comprato: ${item.name}`,
+            defaultTitle: item.name,
+            shopIdsToClear: [item.id]
+          });
+        });
+      });
+
+      $("shopping-list").querySelectorAll("[data-del-shop]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const id = btn.dataset.delShop;
+          selectedShopIds.delete(id);
+          persistState((s) => {
+            s.shopping = s.shopping.filter((i) => i.id !== id);
+          }, "Articolo rimosso");
+        });
+      });
+    }
+
+    $("btn-open-receipt").addEventListener("click", () => {
+      const items = (state.shopping || []).filter((i) => selectedShopIds.has(i.id));
+      if (items.length === 0) return;
+      const summary = items.length <= 3
+        ? items.map((i) => i.name).join(", ")
+        : `${items.slice(0, 2).map((i) => i.name).join(", ")} + altri ${items.length - 2}`;
+      openExpenseModal({
+        modalTitle: `Registra Scontrino (${items.length} articoli)`,
+        defaultTitle: `Spesa casa: ${summary}`,
+        shopIdsToClear: items.map((i) => i.id)
+      });
+    });
+
+    // =========================================================================
+    // SPESE & SALDI (SPLITWISE)
+    // =========================================================================
+    ROOMMATES.forEach((r) => {
+      const opt = document.createElement("option");
+      opt.value = r.id;
+      opt.textContent = r.name;
+      $("filter-person").appendChild(opt);
+    });
+    $("filter-person").addEventListener("change", renderExpenses);
+    $("filter-type").addEventListener("change", renderExpenses);
+
+    $("btn-open-expense").addEventListener("click", () => {
+      openExpenseModal({
+        modalTitle: "Nuova Spesa Condivisa",
+        defaultTitle: "",
+        shopIdsToClear: []
+      });
+    });
+
+    function openExpenseModal({ modalTitle, defaultTitle, shopIdsToClear }) {
+      pendingReceiptItemIds = shopIdsToClear || [];
+      $("modal-expense-title").textContent = modalTitle;
+      $("exp-title").value = defaultTitle;
+      $("exp-amount").value = "";
+      $("exp-payer").innerHTML = ROOMMATES.map((r) =>
+        `<option value="${r.id}" ${r.id === currentRoommate.id ? "selected" : ""}>${esc(r.name)}</option>`
+      ).join("");
+      $("exp-split-grid").innerHTML = ROOMMATES.map((r) => `
+        <label class="split-opt">
+          <input type="checkbox" name="split-person" value="${r.id}" checked />
+          <span>${esc(r.name)}</span>
+        </label>
+      `).join("");
+      $("modal-expense").classList.remove("hidden");
+      setTimeout(() => $("exp-amount").focus(), 60);
+    }
+
+    $("expense-form").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const title = $("exp-title").value.trim();
+      const amountNum = parseFloat($("exp-amount").value.replace(",", "."));
+      const paidBy = $("exp-payer").value;
+      const splitAmong = [...document.querySelectorAll('input[name="split-person"]:checked')].map((c) => c.value);
+
+      if (!title || isNaN(amountNum) || amountNum <= 0) {
+        showToast("Inserisci un importo valido");
+        return;
+      }
+      if (splitAmong.length === 0) {
+        showToast("Seleziona almeno un coinquilino");
+        return;
+      }
+
+      const amountCents = Math.round(amountNum * 100);
+      const clearSet = new Set(pendingReceiptItemIds);
+
+      persistState((s) => {
+        s.expenses.unshift({
+          id: "ex_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+          title,
+          amountCents,
+          paidBy,
+          splitAmong,
+          type: "expense",
+          date: new Date().toISOString()
+        });
+        if (clearSet.size > 0) {
+          s.shopping = s.shopping.filter((i) => !clearSet.has(i.id));
+        }
+      }, "Spesa registrata e divisa");
+
+      clearSet.forEach((id) => selectedShopIds.delete(id));
+      pendingReceiptItemIds = [];
+      $("modal-expense").classList.add("hidden");
+    });
+
+    function renderExpenses() {
+      const net = computeBalances();
+
+      $("balances-grid").innerHTML = ROOMMATES.map((r) => {
+        const v = net[r.id] || 0;
+        const cls = v > 0 ? "pos" : v < 0 ? "neg" : "";
+        return `
+          <div class="bal-card ${r.id === currentRoommate.id ? "mine" : ""}">
+            <div class="bal-name">${esc(r.name)}</div>
+            <div class="bal-amt ${cls}">${v > 0 ? "+" : ""}${fmtEuro(v)}</div>
+          </div>
+        `;
+      }).join("");
+
+      const debts = simplifyDebts(net);
+      if (debts.length === 0) {
+        $("debts-list").innerHTML = `<p class="muted">Tutti i conti sono perfettamente in pari.</p>`;
+      } else {
+        $("debts-list").innerHTML = debts.map((d, idx) => `
+          <div class="debt-row">
+            <div>
+              <strong>${esc(getRoommate(d.from).name)}</strong> deve
+              <strong class="neg">${fmtEuro(d.amountCents)}</strong> a
+              <strong>${esc(getRoommate(d.to).name)}</strong>
+            </div>
+            <button class="btn btn-green btn-sm" data-settle-idx="${idx}">✓ Salda</button>
+          </div>
+        `).join("");
+
+        $("debts-list").querySelectorAll("[data-settle-idx]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const d = debts[Number(btn.dataset.settleIdx)];
+            if (!d) return;
+            persistState((s) => {
+              s.expenses.unshift({
+                id: "st_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+                title: `Saldo ${getRoommate(d.from).name} → ${getRoommate(d.to).name}`,
+                amountCents: d.amountCents,
+                paidBy: d.from,
+                splitAmong: [d.to],
+                type: "settlement",
+                date: new Date().toISOString()
+              });
+            }, "Rimborso registrato");
+          });
+        });
+      }
+
+      const fPerson = $("filter-person").value;
+      const fType = $("filter-type").value;
+      const filtered = (state.expenses || []).filter((ex) => {
+        if (fType !== "all" && ex.type !== fType) return false;
+        if (fPerson !== "all" && ex.paidBy !== fPerson && !(ex.splitAmong || []).includes(fPerson)) return false;
+        return true;
+      });
+
+      if (filtered.length === 0) {
+        $("expenses-history").innerHTML = `<p class="muted" style="text-align:center; padding:14px 0;">Nessun movimento registrato.</p>`;
+        return;
+      }
+
+      $("expenses-history").innerHTML = filtered.map((ex) => {
+        const dt = new Date(ex.date).toLocaleDateString("it-IT", { day: "2-digit", month: "short" });
+        const payer = getRoommate(ex.paidBy).name;
+        const detail = ex.type === "settlement"
+          ? `${dt} · Rimborso diretto`
+          : `${dt} · Pagato da ${payer} · Diviso tra ${(ex.splitAmong || []).length}`;
+        return `
+          <div class="exp-row">
+            <div>
+              <div class="exp-title">${ex.type === "settlement" ? "🤝 " : "🧾 "}${esc(ex.title)}</div>
+              <div class="exp-sub">${esc(detail)}</div>
+            </div>
+            <div style="display:flex; align-items:center; gap:10px;">
+              <strong>${fmtEuro(ex.amountCents)}</strong>
+              <button class="btn btn-red btn-sm" data-del-exp="${ex.id}" title="Elimina">✕</button>
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      $("expenses-history").querySelectorAll("[data-del-exp]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const id = btn.dataset.delExp;
+          persistState((s) => {
+            s.expenses = s.expenses.filter((e) => e.id !== id);
+          }, "Movimento eliminato");
+        });
+      });
+    }
+
+    // Riepilogo WhatsApp
+    $("btn-copy-wa").addEventListener("click", async () => {
+      const mon = getMondayForOffset(0);
+      const map = getAssignmentsForWeek(mon);
+      const net = computeBalances();
+      const debts = simplifyDebts(net);
+
+      const lines = [
+        `🏠 *CASA ROMA* (${formatWeekRange(mon)})`,
+        "",
+        "🧹 *Turni di pulizia:*",
+        ...TASKS.map((t) => `• ${t.emoji} ${t.name}: *${getRoommate(map[t.id]).name}*`),
+        "",
+        "🛒 *Da comprare:*",
+        ...(state.shopping.length
+          ? state.shopping.map((i) => `• ${i.name}`)
+          : ["• Nulla in lista"]),
+        "",
+        "💶 *Saldi da sistemare:*",
+        ...(debts.length
+          ? debts.map((d) => `• ${getRoommate(d.from).name} → ${getRoommate(d.to).name}: *${fmtEuro(d.amountCents)}*`)
+          : ["• Tutti in pari!"])
+      ];
+
+      try {
+        await navigator.clipboard.writeText(lines.join("\n"));
+        showToast("Riepilogo copiato per WhatsApp");
+      } catch {
+        showToast("Impossibile copiare negli appunti");
+      }
+    });
+
+    // Backup & Ripristino JSON
+    $("btn-export-json").addEventListener("click", () => {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `casa-roma-backup-${formatWeekKey(new Date())}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    $("input-import-json").addEventListener("change", (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(reader.result);
+          persistState((s) => {
+            s.completedTasks = parsed.completedTasks || {};
+            s.taskChecklists = parsed.taskChecklists || {};
+            s.swaps = parsed.swaps || {};
+            s.shopping = Array.isArray(parsed.shopping) ? parsed.shopping : [];
+            s.expenses = Array.isArray(parsed.expenses) ? parsed.expenses : [];
+          }, "Backup ripristinato");
+        } catch {
+          showToast("File JSON non valido");
+        }
+      };
+      reader.readAsText(file);
+      e.target.value = "";
+    });
+  </script>
+</body>
+</html>
